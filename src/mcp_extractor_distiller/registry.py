@@ -16,6 +16,7 @@ class RepoEntry(BaseModel):
     name: str
     mode: str
     notes: str = ""
+    remote: str = ""
 
 
 class Registry(BaseModel):

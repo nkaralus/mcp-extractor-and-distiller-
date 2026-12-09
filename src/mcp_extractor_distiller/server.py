@@ -152,8 +152,12 @@ def list_registered_repos() -> str:
     DO NOT USE: to mine code (use mine_repo_capabilities) or to list RAG 2 entries.
     """
     reg = load_registry()
-    return json.dumps([{"name": r.name, "mode": r.mode, "notes": r.notes, "on_disk": reg.resolve(r.name) is not None}
-                       for r in reg.repos])
+    rows = []
+    for r in reg.repos:
+        on_disk = reg.resolve(r.name) is not None
+        rows.append({"name": r.name, "mode": r.mode, "notes": r.notes, "on_disk": on_disk, "remote": r.remote,
+                     "state": "on_disk" if on_disk else ("remote_only" if r.remote else "missing")})
+    return json.dumps(rows)
 
 
 @mcp.tool()

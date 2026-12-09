@@ -7,20 +7,75 @@
     "failure_traps_only": "Extract bug lessons only. Staged as trap cards, code transplant is blocked."
   },
   "repos": [
-    {"name": "bedrock-forge-mcp", "mode": "mine_and_distill"},
-    {"name": "bedrock-airship", "mode": "mine_and_distill", "notes": "Also known as air-ship-mincraft-addon."},
-    {"name": "neverending-sky", "mode": "mine_and_distill", "notes": "Neverending-Sky."},
-    {"name": "bedrock-settlement-runtime", "mode": "mine_and_distill"},
-    {"name": "bedrock_settlement_runtimev2", "mode": "mine_and_distill"},
-    {"name": "java-forge-mcp", "mode": "mine_and_distill"},
-    {"name": "air-ship-java", "mode": "mine_and_distill"},
-    {"name": "bedrock_master_block", "mode": "mine_and_distill"},
-    {"name": "mule-protocol", "mode": "infrastructure_reference"},
-    {"name": "engine-telemetry-bus", "mode": "infrastructure_reference"},
-    {"name": "cascade-godot", "mode": "infrastructure_reference"},
-    {"name": "cora-sentinel", "mode": "infrastructure_reference"},
-    {"name": "cora-security", "mode": "infrastructure_reference"},
-    {"name": "bedrock-odyssey-shaders", "mode": "failure_traps_only", "notes": "Registered as bedrock-odyssey-shaders-failed."},
-    {"name": "bedrock-pack-hunt", "mode": "failure_traps_only", "notes": "Registered as bedrock-pack-hunt-failed."}
+    {
+      "name": "bedrock-forge-mcp",
+      "mode": "mine_and_distill"
+    },
+    {
+      "name": "bedrock-airship",
+      "mode": "mine_and_distill",
+      "notes": "Also known as air-ship-mincraft-addon."
+    },
+    {
+      "name": "neverending-sky",
+      "mode": "mine_and_distill",
+      "notes": "Neverending-Sky."
+    },
+    {
+      "name": "bedrock-settlement-runtime",
+      "mode": "mine_and_distill"
+    },
+    {
+      "name": "bedrock_settlement_runtimev2",
+      "mode": "mine_and_distill"
+    },
+    {
+      "name": "java-forge-mcp",
+      "mode": "mine_and_distill"
+    },
+    {
+      "name": "air-ship-java",
+      "mode": "mine_and_distill"
+    },
+    {
+      "name": "bedrock_master_block",
+      "mode": "mine_and_distill"
+    },
+    {
+      "name": "mule-protocol",
+      "mode": "infrastructure_reference"
+    },
+    {
+      "name": "engine-telemetry-bus",
+      "mode": "infrastructure_reference"
+    },
+    {
+      "name": "cascade-godot",
+      "mode": "infrastructure_reference",
+      "remote": "https://github.com/nkaralus/cascade-godot.git",
+      "notes": "Not cloned locally; lives on GitHub only. Clone under MED_REPOS_BASE to mine it."
+    },
+    {
+      "name": "cora-sentinel",
+      "mode": "infrastructure_reference",
+      "remote": "https://github.com/nkaralus/cora-sentinel.git",
+      "notes": "Not cloned locally; lives on GitHub only. Clone under MED_REPOS_BASE to mine it."
+    },
+    {
+      "name": "cora-security",
+      "mode": "infrastructure_reference",
+      "remote": "https://github.com/nkaralus/cora-security.git",
+      "notes": "Not cloned locally; lives on GitHub only. Clone under MED_REPOS_BASE to mine it."
+    },
+    {
+      "name": "bedrock-odyssey-shaders",
+      "mode": "failure_traps_only",
+      "notes": "Registered as bedrock-odyssey-shaders-failed."
+    },
+    {
+      "name": "bedrock-pack-hunt",
+      "mode": "failure_traps_only",
+      "notes": "Registered as bedrock-pack-hunt-failed."
+    }
   ]
 }
