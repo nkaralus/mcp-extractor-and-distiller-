@@ -62,10 +62,15 @@ def stage(fake, names=None, notes=lambda r: []):
 def test_shipped_registry_loads_with_all_modes():
     r = load_registry()
     modes = {e.mode for e in r.repos}
-    assert modes == {"mine_and_distill", "infrastructure_reference", "failure_traps_only"}
-    assert len(r.repos) == 15
+    assert modes == {"mine_and_distill", "infrastructure_reference", "failure_traps_only", "docs_reference"}
+    assert len(r.repos) == 27
+    from collections import Counter
+    assert Counter(e.role for e in r.repos) == {"active_infrastructure": 9, "mine_and_distill": 14,
+                                                 "failure_traps_only": 2, "roadmap_and_docs": 2}
+    assert all(e.remote.startswith("https://github.com/nkaralus/") and e.summary and e.when_to_use and e.do_not_use
+               for e in r.repos)
     import re
-    assert not any(re.search(r"(?<![A-Za-z])[A-Za-z]:[\/]", v) for e in r.repos for v in e.model_dump().values())  # no drive letters
+    assert not any(re.search(r"(?<![A-Za-z])[A-Za-z]:[\/]", v) for e in r.repos for v in e.model_dump().values() if isinstance(v, str))  # no drive letters
 
 
 def test_everything_lands_in_staging_under_review(fake, base):
@@ -127,7 +132,7 @@ def test_distill_to_rag2_goes_through_bus_into_staging(fake, base):
 def test_list_registered_repos_reports_disk(base):
     from mcp_extractor_distiller import server
     rows = {r["name"]: r["on_disk"] for r in json.loads(server.list_registered_repos())}
-    assert rows["bedrock-forge-mcp"] is False and len(rows) == 15  # base is a tmp dir, nothing registered exists
+    assert rows["bedrock-forge-mcp"] is False and len(rows) == 27  # base is a tmp dir, nothing registered exists
 
 
 def test_resolve_approved_id_forms_and_ambiguity():
@@ -140,3 +145,24 @@ def test_resolve_approved_id_forms_and_ambiguity():
         staging.resolve_approved_id("apply_shapes", rows)  # ambiguous: fail closed
     with pytest.raises(KeyError):
         staging.resolve_approved_id("nope", rows)
+
+
+def test_aliases_resolve_and_docs_repos_are_never_mined(base):
+    r = load_registry()
+    assert r.get("air-ship-mincraft-addon").name == "bedrock-airship"
+    assert r.get("bedrock-odyssey-shaders-failed").mode == "failure_traps_only"
+    docs = next(e for e in r.repos if e.role == "roadmap_and_docs")
+    out = staging.stage_repo(Bus(), docs, base, None, 5, lambda n: [], lambda p: 1 / 0)
+    assert out["status"] == "docs_only_skipped"
+
+
+def test_catalog_cards_carry_role_path_and_rules(base):
+    from mcp_extractor_distiller import catalog
+    r = load_registry()
+    rows = []
+    res = catalog.sync(r, rows.append)
+    ids = {c["id"] for c in rows}
+    assert res["written"] == 28 and "repo_catalog:all" in ids and "repo_catalog:bedrock-airship" in ids
+    c = next(c for c in rows if c["id"] == "repo_catalog:cascade-godot")
+    assert c["payload"]["state"] == "remote_only" and c["payload"]["local_path"] is None
+    assert c["domain"] == "repo_catalog" and c["do_not_use"]

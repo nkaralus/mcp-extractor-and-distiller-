@@ -1,81 +1,342 @@
 {
-  "version": 1,
+  "version": 2,
   "base": "~",
-  "modes": {
-    "mine_and_distill": "Mine capabilities, stage for review; approved patterns may be transplanted.",
-    "infrastructure_reference": "Read-only contracts of live infrastructure. Staged as reference cards, never transplantable.",
-    "failure_traps_only": "Extract bug lessons only. Staged as trap cards, code transplant is blocked."
+  "roles": {
+    "active_infrastructure": "Core platform: use directly, never retire. Staged only as non-transplantable reference cards.",
+    "mine_and_distill": "Legacy/domain sources: extract clean patterns to RAG 2, never patch.",
+    "failure_traps_only": "Quarantined experiments: mine bug lessons only, code transplant blocked.",
+    "roadmap_and_docs": "Reference specs: read, never mined for code."
   },
   "repos": [
     {
-      "name": "bedrock-forge-mcp",
-      "mode": "mine_and_distill"
-    },
-    {
-      "name": "bedrock-airship",
-      "mode": "mine_and_distill",
-      "notes": "Also known as air-ship-mincraft-addon."
-    },
-    {
-      "name": "neverending-sky",
-      "mode": "mine_and_distill",
-      "notes": "Neverending-Sky."
-    },
-    {
-      "name": "bedrock-settlement-runtime",
-      "mode": "mine_and_distill"
-    },
-    {
-      "name": "bedrock_settlement_runtimev2",
-      "mode": "mine_and_distill"
-    },
-    {
-      "name": "java-forge-mcp",
-      "mode": "mine_and_distill"
-    },
-    {
-      "name": "air-ship-java",
-      "mode": "mine_and_distill"
-    },
-    {
-      "name": "bedrock_master_block",
-      "mode": "mine_and_distill"
-    },
-    {
       "name": "mule-protocol",
-      "mode": "infrastructure_reference"
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Deterministic task-frame validation (MuleValidator), GBNF constraints, RAG 1 (:8765), RAG 2 (:8768) and the Qwen Librarian/Teacher harness.",
+      "when_to_use": "Validating model task frames, constraining Qwen output with GBNF, querying or writing RAG 1/RAG 2.",
+      "do_not_use": "Do not retire, fork or patch around it; do not write to RAG 1 (read-only archive).",
+      "local_dir": "mule-protocol",
+      "remote": "https://github.com/nkaralus/mule-protocol.git",
+      "aliases": [],
+      "notes": ""
     },
     {
       "name": "engine-telemetry-bus",
-      "mode": "infrastructure_reference"
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Virtual IP addressing (10.2.2.0/24 subnetbus), CamelCase node registry and the 3-gate pre-execution safety bus (GI_1..GI_3).",
+      "when_to_use": "Gating any agent action: addressing nodes, path/overlap safety checks before commit.",
+      "do_not_use": "Do not bypass the gates or hardcode node IPs; not for commercial extrusion work (use extrusion-telemetry-bus).",
+      "local_dir": "engine-telemetry-bus",
+      "remote": "https://github.com/nkaralus/engine-telemetry-bus.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "mcp-extractor-and-distiller-",
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "AST/LLM capability extractor, review_staging -> distilled_patterns pipeline and clean-room module transplanter.",
+      "when_to_use": "Mining legacy repos, staging and enriching distilled patterns, transplanting approved clean modules.",
+      "do_not_use": "Do not copy legacy code with it; transplant only approved, transplantable patterns.",
+      "local_dir": "mcp-extractor-and-distiller-",
+      "remote": "https://github.com/nkaralus/mcp-extractor-and-distiller-.git",
+      "aliases": [],
+      "notes": ""
     },
     {
       "name": "cascade-godot",
-      "mode": "infrastructure_reference",
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Reference blueprint for deterministic AI transaction state machines, journaled rollback and headless verification.",
+      "when_to_use": "Designing any validate -> gate -> handler -> verify -> commit/rollback flow.",
+      "do_not_use": "Reference only: do not import it as a runtime dependency or treat it as a Godot game.",
+      "local_dir": "cascade-godot",
       "remote": "https://github.com/nkaralus/cascade-godot.git",
-      "notes": "Not cloned locally; lives on GitHub only. Clone under MED_REPOS_BASE to mine it."
+      "aliases": [],
+      "notes": ""
     },
     {
       "name": "cora-sentinel",
-      "mode": "infrastructure_reference",
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Security boundary enforcement and violation ingress.",
+      "when_to_use": "Enforcing boundaries and recording violations for local agents.",
+      "do_not_use": "Do not weaken or disable boundary checks to unblock a task.",
+      "local_dir": "cora-sentinel",
       "remote": "https://github.com/nkaralus/cora-sentinel.git",
-      "notes": "Not cloned locally; lives on GitHub only. Clone under MED_REPOS_BASE to mine it."
+      "aliases": [],
+      "notes": ""
     },
     {
       "name": "cora-security",
-      "mode": "infrastructure_reference",
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Automated security violation ingress, rogue tracker logging and boundary enforcement.",
+      "when_to_use": "Logging rogue/violating behavior and tracking it.",
+      "do_not_use": "Do not use as a general logger; do not suppress its records.",
+      "local_dir": "cora-security",
       "remote": "https://github.com/nkaralus/cora-security.git",
-      "notes": "Not cloned locally; lives on GitHub only. Clone under MED_REPOS_BASE to mine it."
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "cora-hardware",
+      "role": "active_infrastructure",
+      "language": null,
+      "summary": "Verified workstation hardware/driver manifests (PCIe/USB mappings, bloat-free driver sets).",
+      "when_to_use": "Checking what drivers and hardware mappings are verified for this workstation.",
+      "do_not_use": "Do not install unverified drivers outside its manifests.",
+      "local_dir": "cora-hardware",
+      "remote": "https://github.com/nkaralus/cora-hardware.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "gm-workstation",
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Local workstation orchestration.",
+      "when_to_use": "Orchestrating the local workstation environment and its services.",
+      "do_not_use": "Do not duplicate its orchestration inside other repos.",
+      "local_dir": "gm-workstation",
+      "remote": "https://github.com/nkaralus/gm-workstation.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "extrusion-telemetry-bus",
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Commercial cut-optimization and remnant-tracking telemetry bus for aluminum pool-cage/screen fabrication.",
+      "when_to_use": "Aluminum extrusion cut lists, remnants and fabrication telemetry.",
+      "do_not_use": "Keep strictly separate from Minecraft/AI repos; never mix its data with game or agent work.",
+      "local_dir": "extrusion-telemetry-bus",
+      "remote": "https://github.com/nkaralus/extrusion-telemetry-bus.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock-forge-mcp",
+      "role": "mine_and_distill",
+      "language": "Python",
+      "summary": "Legacy MCP server for Bedrock CAD, Blender/TripoSR/InvokeAI asset generation, visual_gate_check and forge_prep_briefing. Retiring after clean tools are extracted.",
+      "when_to_use": "Mining its geometry, gate and bus logic into distilled patterns; reading failure lessons.",
+      "do_not_use": "Do not patch or extend it; do not copy code verbatim into new projects.",
+      "local_dir": "bedrock-forge-mcp",
+      "remote": "https://github.com/nkaralus/bedrock-forge-mcp.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock-airship",
+      "role": "mine_and_distill",
+      "language": "JavaScript + JSON",
+      "summary": "Multi-block airship assembly, autopilot kinematics, glue macro-clusters, mining mech rig and chase-camera mechanics (air-ship-mincraft-addon).",
+      "when_to_use": "Extracting airship assembly, kinematics and rig patterns.",
+      "do_not_use": "Do not patch the legacy add-on; do not lock in version-numbered checklists.",
+      "local_dir": "bedrock-airship",
+      "remote": "https://github.com/nkaralus/bedrock-airship.git",
+      "aliases": [
+        "air-ship-mincraft-addon"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "neverending-sky",
+      "role": "mine_and_distill",
+      "language": "JavaScript + JSON",
+      "summary": "Floating island structure generation, helm console block components and docked-to-airborne structure capture.",
+      "when_to_use": "Extracting island generation and structure-capture patterns.",
+      "do_not_use": "Do not patch the legacy add-on.",
+      "local_dir": "neverending-sky",
+      "remote": "https://github.com/nkaralus/Neverending-Sky.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock-settlement-runtime",
+      "role": "mine_and_distill",
+      "language": "JavaScript + JSON",
+      "summary": "Autonomous Bedrock village/settlement economy, contract labor, coinage and proximity chat.",
+      "when_to_use": "Extracting settlement economy, contract and chat patterns.",
+      "do_not_use": "Do not hand-edit its generated files; do not patch it further.",
+      "local_dir": "bedrock-settlement-runtime",
+      "remote": "https://github.com/nkaralus/bedrock-settlement-runtime.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock_settlement_runtimev2",
+      "role": "mine_and_distill",
+      "language": "JavaScript + JSON",
+      "summary": "Second-generation settlement runtime add-on.",
+      "when_to_use": "Extracting settlement patterns, preferring it over v1 when they differ.",
+      "do_not_use": "Do not mix its patterns with v1 without checking which is newer.",
+      "local_dir": "bedrock_settlement_runtimev2",
+      "remote": "https://github.com/nkaralus/bedrock_settlement_runtimev2.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock_master_block",
+      "role": "mine_and_distill",
+      "language": "JSON + Python",
+      "summary": "Custom block geometry/state library for Bedrock (the master_geometry source).",
+      "when_to_use": "Extracting block geometry and state patterns.",
+      "do_not_use": "Do not hand-edit its generated geometry.",
+      "local_dir": "bedrock_master_block",
+      "remote": "https://github.com/nkaralus/bedrock_master_block.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "java-forge-mcp",
+      "role": "mine_and_distill",
+      "language": "Python + Java",
+      "summary": "Java Edition MCP toolchain.",
+      "when_to_use": "Extracting Java-edition tool patterns.",
+      "do_not_use": "Do not use for Bedrock work.",
+      "local_dir": "java-forge-mcp",
+      "remote": "https://github.com/nkaralus/java-forge-mcp.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "air-ship-java",
+      "role": "mine_and_distill",
+      "language": "Java",
+      "summary": "Java Edition airship port.",
+      "when_to_use": "Extracting the Java airship port's patterns.",
+      "do_not_use": "Do not use for Bedrock work.",
+      "local_dir": "air-ship-java",
+      "remote": "https://github.com/nkaralus/air-ship-java.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock-mod-template",
+      "role": "mine_and_distill",
+      "language": "JSON + Python",
+      "summary": "Bedrock add-on template.",
+      "when_to_use": "Extracting starter structure patterns.",
+      "do_not_use": "Do not treat as a finished product.",
+      "local_dir": "bedrock-mod-template",
+      "remote": "https://github.com/nkaralus/bedrock-mod-template.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock-dead-world",
+      "role": "mine_and_distill",
+      "language": "JavaScript + JSON",
+      "summary": "Bedrock add-on experiment (dead world).",
+      "when_to_use": "Extracting its world/entity patterns.",
+      "do_not_use": "Do not patch it.",
+      "local_dir": "bedrock-dead-world",
+      "remote": "https://github.com/nkaralus/bedrock-dead-world.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock-tnt-demolition",
+      "role": "mine_and_distill",
+      "language": "JavaScript + JSON",
+      "summary": "Bedrock TNT demolition add-on experiment.",
+      "when_to_use": "Extracting demolition mechanics patterns.",
+      "do_not_use": "Do not patch it.",
+      "local_dir": "bedrock-tnt-demolition",
+      "remote": "https://github.com/nkaralus/bedrock-tnt-demolition.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "bedrock-knockoff-heroes",
+      "role": "mine_and_distill",
+      "language": "JavaScript + JSON",
+      "summary": "Bedrock hero-abilities add-on experiment.",
+      "when_to_use": "Extracting ability patterns.",
+      "do_not_use": "Do not patch it.",
+      "local_dir": "bedrock-knockoff-heroes",
+      "remote": "https://github.com/nkaralus/bedrock-knockoff-heroes.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "land_of_the_raising_sun",
+      "role": "mine_and_distill",
+      "language": "JSON + Python + JavaScript",
+      "summary": "Bedrock add-on experiment.",
+      "when_to_use": "Extracting its patterns.",
+      "do_not_use": "Do not patch it.",
+      "local_dir": "land_of_the_raising_sun",
+      "remote": "https://github.com/nkaralus/land_of_the_raising_sun.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "Home-school",
+      "role": "mine_and_distill",
+      "language": "GDScript",
+      "summary": "Educational GDScript modules and a game for the user's sons (public).",
+      "when_to_use": "Extracting educational GDScript module patterns.",
+      "do_not_use": "Not cloned locally; clone before mining. Do not mix with Minecraft repos.",
+      "local_dir": "Home-school",
+      "remote": "https://github.com/nkaralus/Home-school.git",
+      "aliases": [],
+      "notes": ""
     },
     {
       "name": "bedrock-odyssey-shaders",
-      "mode": "failure_traps_only",
-      "notes": "Registered as bedrock-odyssey-shaders-failed."
+      "role": "failure_traps_only",
+      "language": "JSON + JavaScript",
+      "summary": "Vibrant Visuals / shader experiments that failed (registered as bedrock-odyssey-shaders-failed).",
+      "when_to_use": "Mining PBR, fog and atmosphere failure lessons only.",
+      "do_not_use": "Never transplant its code.",
+      "local_dir": "bedrock-odyssey-shaders",
+      "remote": "https://github.com/nkaralus/bedrock-odyssey-shaders.git",
+      "aliases": [
+        "bedrock-odyssey-shaders-failed"
+      ],
+      "notes": ""
     },
     {
       "name": "bedrock-pack-hunt",
-      "mode": "failure_traps_only",
-      "notes": "Registered as bedrock-pack-hunt-failed."
+      "role": "failure_traps_only",
+      "language": "JavaScript + JSON",
+      "summary": "Pack packaging/discovery experiment that failed (registered as bedrock-pack-hunt-failed).",
+      "when_to_use": "Mining packaging and discovery failure lessons only.",
+      "do_not_use": "Never transplant its code.",
+      "local_dir": "bedrock-pack-hunt",
+      "remote": "https://github.com/nkaralus/bedrock-pack-hunt.git",
+      "aliases": [
+        "bedrock-pack-hunt-failed"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "cora-roadmap",
+      "role": "roadmap_and_docs",
+      "language": null,
+      "summary": "Community and personal roadmap for native software, UI upgrades and missions.",
+      "when_to_use": "Checking architecture direction and planned work.",
+      "do_not_use": "Spec only: contains no code to mine or transplant.",
+      "local_dir": "cora-roadmap",
+      "remote": "https://github.com/nkaralus/cora-roadmap.git",
+      "aliases": [],
+      "notes": ""
+    },
+    {
+      "name": "Gemini-tools-and-understanding",
+      "role": "roadmap_and_docs",
+      "language": "Markdown",
+      "summary": "Architecture notes and bridge specs.",
+      "when_to_use": "Reading bridge specs and architecture notes.",
+      "do_not_use": "Spec only: contains no code to mine or transplant.",
+      "local_dir": "Gemini-tools-and-understanding",
+      "remote": "https://github.com/nkaralus/Gemini-tools-and-understanding.git",
+      "aliases": [],
+      "notes": ""
     }
   ]
 }

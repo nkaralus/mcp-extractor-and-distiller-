@@ -79,3 +79,8 @@ def rag2_get_approved(pattern_id: str, base: str = RAG2) -> DistilledPattern:
 
 def rag2_list(domain: str, base: str = RAG2, limit: int = 200) -> List[Dict[str, Any]]:
     return _req(f"{base}/api/rag2/search", {"query": "", "domain": domain, "limit": limit}).get("results", [])
+
+
+def rag2_write_raw(entry: Dict[str, Any], base: str = RAG2) -> Dict[str, Any]:
+    """Write a prebuilt entry (catalog cards)."""
+    return _req(f"{base}/api/rag2/write", entry)

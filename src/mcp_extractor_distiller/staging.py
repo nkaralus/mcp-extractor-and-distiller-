@@ -31,6 +31,8 @@ def lessons_card(entry: RepoEntry, notes: List[str]) -> DistilledPattern:
 
 def stage_repo(bus: Bus, entry: RepoEntry, root, complete: Optional[qd.Completer], max_per_repo: int,
                notes_fn: Callable[[str], List[str]], write: Callable[[DistilledPattern], Any]) -> Dict[str, Any]:
+    if entry.mode == "docs_reference":
+        return {"repo": entry.name, "mode": entry.mode, "status": "docs_only_skipped"}
     frame = bus.frame("stage_repo", "%LegacySource")
 
     def handler() -> List[DistilledPattern]:

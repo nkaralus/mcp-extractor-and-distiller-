@@ -8,7 +8,7 @@ from typing import List, Optional
 from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
-from . import ast_miner, clean_transplant as ct, qwen_distiller as qd, rag_clients as rc, staging
+from . import catalog, ast_miner, clean_transplant as ct, qwen_distiller as qd, rag_clients as rc, staging
 from .registry import load_registry
 from .bus_gates import Bus, BusRejected
 from .models import Capability
@@ -155,7 +155,8 @@ def list_registered_repos() -> str:
     rows = []
     for r in reg.repos:
         on_disk = reg.resolve(r.name) is not None
-        rows.append({"name": r.name, "mode": r.mode, "notes": r.notes, "on_disk": on_disk, "remote": r.remote,
+        rows.append({"name": r.name, "role": r.role, "mode": r.mode, "summary": r.summary, "notes": r.notes,
+                     "on_disk": on_disk, "remote": r.remote,
                      "state": "on_disk" if on_disk else ("remote_only" if r.remote else "missing")})
     return json.dumps(rows)
 
@@ -202,6 +203,18 @@ def enrich_approved_patterns(
             except Exception as ex:
                 out.append({"ref": ref, "enriched": False, "error": str(ex)[:300]})
     return json.dumps({"results": out})
+
+
+@mcp.tool()
+def sync_repo_catalog() -> str:
+    """Write one RAG 2 `repo_catalog` card per registered repo (role, paths, GitHub URL, when/do-not-use) plus an index.
+
+    WHEN TO USE: after editing config/repo_registry.json, or after cloning a repo, so agents can look repos up in RAG 2.
+    DO NOT USE: to mine code (mine_repo_capabilities / batch_mine_and_stage) or to change a repo's role (edit the
+    registry file). Cards are overwritten by id, so it is safe to repeat.
+    """
+    res = catalog.sync(load_registry(), rc.rag2_write_raw)
+    return json.dumps(res)
 
 
 def main() -> None:
