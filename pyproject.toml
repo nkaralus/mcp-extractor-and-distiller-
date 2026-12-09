@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-extractor-and-distiller"
+version = "0.1.0"
+description = "MCP server that mines legacy repos, distills proven logic into clean-room specs, and transplants clean modules."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["mcp>=2,<3", "pydantic>=2.5", "mule-protocol>=0.2", "engine-telemetry-bus>=0.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+mcp-extractor-distiller = "mcp_extractor_distiller.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
