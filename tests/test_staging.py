@@ -64,7 +64,8 @@ def test_shipped_registry_loads_with_all_modes():
     modes = {e.mode for e in r.repos}
     assert modes == {"mine_and_distill", "infrastructure_reference", "failure_traps_only"}
     assert len(r.repos) == 15
-    assert not any(":" in v for e in r.repos for v in e.model_dump().values())  # no drive letters
+    import re
+    assert not any(re.search(r"(?<![A-Za-z])[A-Za-z]:[\/]", v) for e in r.repos for v in e.model_dump().values())  # no drive letters
 
 
 def test_everything_lands_in_staging_under_review(fake, base):
