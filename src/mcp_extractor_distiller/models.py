@@ -16,6 +16,7 @@ class Capability(BaseModel):
     doc: str = ""
     asserts: List[str] = Field(default_factory=list, description="assert/raise guards found in the body.")
     lessons: List[str] = Field(default_factory=list, description="Comments that record bugs, traps or rules.")
+    body: str = Field(default="", exclude=True, description="Source text for the distiller prompt only; never persisted.")
 
 
 class DistilledPattern(BaseModel):

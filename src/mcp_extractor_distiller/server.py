@@ -184,22 +184,36 @@ def batch_mine_and_stage(
 
 @mcp.tool()
 def enrich_approved_patterns(
-    pattern_ids: List[str] = Field(description="Approved patterns to enrich: full ids, ids without the "
-                                   "'distilled_patterns:' prefix, or symbol names like 'ForgeBus'."),
+    pattern_ids: Optional[List[str]] = Field(default=None, description="Approved patterns to enrich: full ids, ids "
+                                             "without the 'distilled_patterns:' prefix, or symbol names. Null means "
+                                             "every approved pattern still distilled by the heuristic."),
 ) -> str:
     """Re-distill APPROVED patterns with ephemeral Qwen (:8082) so summary, inputs, outputs and traps are rich.
 
     WHEN TO USE: after approval, to replace heuristic placeholders. Updates the card in place and keeps it approved.
     DO NOT USE: on review_staging items (approve them first) or without MED_LLAMA_SERVER / MED_QWEN_MODEL set.
+    With no ids it re-distills every heuristic card; RAG 1 failure notes join the prompt when available.
     Qwen is always shut down afterwards. Per-pattern failures are reported, not fatal.
     """
     reg = load_registry()
     rows = rc.rag2_list(rc.APPROVED)
     out = []
+    if pattern_ids is None:
+        pattern_ids = [r["id"] for r in rows if (r.get("payload") or {}).get("distiller") == "heuristic"]
+    cache: dict = {}
+
+    def notes(repo: str):
+        if repo not in cache:
+            try:
+                cache[repo] = rc.rag1_notes(repo)
+            except Exception:  # RAG 1 unreachable: enrich without notes
+                cache[repo] = []
+        return cache[repo]
     with qd.qwen_server() as complete:
         for ref in pattern_ids:
             try:
-                out.append(staging.enrich_one(_bus, reg, staging.resolve_approved_id(ref, rows), complete))
+                out.append(staging.enrich_one(_bus, reg, staging.resolve_approved_id(ref, rows), complete,
+                                              notes_fn=notes))
             except Exception as ex:
                 out.append({"ref": ref, "enriched": False, "error": str(ex)[:300]})
     return json.dumps({"results": out})

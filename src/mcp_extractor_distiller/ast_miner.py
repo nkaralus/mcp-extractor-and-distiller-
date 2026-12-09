@@ -15,6 +15,7 @@ LESSON_RE = re.compile(r"\b(bug|fixme|hack|gotcha|trap|never|must not|must|alway
                        re.I)
 JS_FN = re.compile(r"^(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)", re.M)
 MAX_BYTES = 512_000
+MAX_BODY = 3500
 
 
 def _arg_text(a: ast.arguments) -> str:
@@ -70,7 +71,8 @@ def mine_python(src: str, repo: str, rel: str) -> List[Capability]:
         end = getattr(node, "end_lineno", node.lineno)
         caps.append(Capability(repo=repo, path=rel, name=node.name, kind=kind, signature=sig,
                                doc=(ast.get_docstring(node) or "")[:400], asserts=_guards(node),
-                               lessons=_lessons(src, node.lineno, end)))
+                               lessons=_lessons(src, node.lineno, end),
+                               body=(ast.get_source_segment(src, node) or "")[:MAX_BODY]))
     return caps
 
 

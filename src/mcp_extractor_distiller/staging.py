@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import re
 from typing import Any, Callable, Dict, List, Optional
 
 from . import ast_miner, qwen_distiller as qd, rag_clients as rc
@@ -100,7 +101,8 @@ def resolve_approved_id(ref: str, rows: List[Dict[str, Any]]) -> str:
 
 
 def enrich_one(bus: Bus, reg: Registry, row_id: str, complete: qd.Completer,
-               write: Callable[..., Any] = rc.rag2_write) -> Dict[str, Any]:
+               write: Callable[..., Any] = rc.rag2_write,
+               notes_fn: Callable[[str], List[str]] = lambda repo: []) -> Dict[str, Any]:
     """Re-distill an APPROVED pattern in place. Keeps id, status approved and transplantable; replaces content."""
     old = rc.rag2_get_approved(row_id)
     root = reg.resolve(old.source_repo)
@@ -112,13 +114,14 @@ def enrich_one(bus: Bus, reg: Registry, row_id: str, complete: qd.Completer,
     frame = bus.frame("enrich_pattern", "%QwenDistiller")
 
     def handler() -> DistilledPattern:
-        new = qd.distill(cap, root, complete)
+        new = qd.distill(cap, root, complete, notes_fn(old.source_repo))
         return new.model_copy(update={"id": old.id, "status": "approved", "transplantable": old.transplantable,
                                       "registry_mode": old.registry_mode})
 
     def verify(p: DistilledPattern) -> None:
-        if p.distiller != "qwen" or not (p.inputs and p.outputs):
-            raise ValueError("enrichment must be qwen-made with inputs and outputs")
+        no_args = re.search(r"\(\s*\)", p.signature) is not None or p.signature.startswith("class ")
+        if p.distiller != "qwen" or not p.outputs or not (p.inputs or no_args):
+            raise ValueError("enrichment must be qwen-made with outputs, and inputs unless the signature takes none")
 
     def commit(p: DistilledPattern) -> str:
         write(p, rc.APPROVED, entry_id=row_id)

@@ -33,18 +33,28 @@ def pattern_gbnf(allowed_paths: List[str]) -> str:
     paths = " | ".join(lit('"' + p + '"') for p in allowed_paths) or lit('""')
     return (
         'root ::= "{" ws "\\"summary\\":" ws str "," ws "\\"source_file\\":" ws path "," ws '
-        '"\\"invariants\\":" ws arr "," ws "\\"inputs\\":" ws arr "," ws "\\"outputs\\":" ws arr "," ws "\\"failure_traps\\":" ws arr "," ws "\\"verification_tests\\":" ws arr ws "}"\n'
+        '"\\"invariants\\":" ws arr "," ws "\\"inputs\\":" ws arr0 "," ws "\\"outputs\\":" ws arr "," ws "\\"failure_traps\\":" ws arr "," ws "\\"verification_tests\\":" ws arr ws "}"\n'
         f"path ::= {paths}\n"
+        'arr0 ::= "[" ws (str ("," ws str)*)? ws "]"\n'
         'arr ::= "[" ws str ("," ws str)* ws "]"\n'
         'str ::= "\\"" [^"\\\\\\n]{1,240} "\\""\n'
         "ws ::= [ ]?\n"
     )
 
 
-def build_prompt(cap: Capability) -> str:
-    return ("Distill this function into a clean-room spec. Output one-line JSON only with keys summary, source_file, invariants, inputs, outputs, failure_traps, verification_tests. Describe behavior in your own words; do not quote source; do not invent facts beyond the data below.\n"
-            f"signature: {cap.signature}\ndoc: {cap.doc}\nguards: {cap.asserts}\nlessons: {cap.lessons}\n"
-            f"file: {cap.path}\n")
+def build_prompt(cap: Capability, notes: Optional[List[str]] = None) -> str:
+    parts = ["Distill this function into a clean-room spec. Output one-line JSON only with keys summary, source_file, "
+             "invariants, inputs, outputs, failure_traps, verification_tests. Describe behavior in your own words; "
+             "do not quote source; do not invent facts beyond the data below.",
+             "inputs: one 'name: type' entry per argument. outputs: exact return value or artifact shape. "
+             "invariants: rules the code enforces. failure_traps: concrete ways it breaks.",
+             f"signature: {cap.signature}", f"doc: {cap.doc}", f"guards: {cap.asserts}", f"lessons: {cap.lessons}",
+             f"file: {cap.path}"]
+    if cap.body:
+        parts.append("source (read it, then describe behavior in your own words):\n" + cap.body)
+    if notes:
+        parts.append("known failure notes from the archive:\n- " + "\n- ".join(notes[:8]))
+    return "\n".join(parts) + "\n"
 
 
 def _slug(name: str) -> str:
@@ -61,12 +71,13 @@ def heuristic_pattern(cap: Capability) -> DistilledPattern:
         distiller="heuristic")
 
 
-def distill(cap: Capability, repo_root: Path, complete: Optional[Completer] = None) -> DistilledPattern:
+def distill(cap: Capability, repo_root: Path, complete: Optional[Completer] = None,
+            notes: Optional[List[str]] = None) -> DistilledPattern:
     """Qwen path when `complete` is given; heuristic path otherwise. Both pass the same verification."""
     if complete is None:
         pat = heuristic_pattern(cap)
     else:
-        raw = complete(build_prompt(cap), pattern_gbnf([cap.path]))
+        raw = complete(build_prompt(cap, notes), pattern_gbnf([cap.path]))
         try:
             d = json.loads(raw)
             pat = DistilledPattern(
@@ -88,7 +99,7 @@ def distill(cap: Capability, repo_root: Path, complete: Optional[Completer] = No
 
 def http_completer(timeout: float = 120.0) -> Completer:
     def complete(prompt: str, grammar: str) -> str:
-        body = json.dumps({"prompt": prompt, "grammar": grammar, "n_predict": 512, "temperature": 0}).encode()
+        body = json.dumps({"prompt": prompt, "grammar": grammar, "n_predict": 1400, "temperature": 0}).encode()
         req = urllib.request.Request(f"http://{HOST}:{PORT}/completion", body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())["content"].strip()
@@ -101,7 +112,7 @@ def qwen_server(startup_timeout: float = 120.0) -> Iterator[Completer]:
     exe, model = os.environ.get("MED_LLAMA_SERVER"), os.environ.get("MED_QWEN_MODEL")
     if not exe or not model or not os.path.exists(exe) or not os.path.exists(model):
         raise DistillError("set MED_LLAMA_SERVER and MED_QWEN_MODEL to existing files")
-    proc = subprocess.Popen([exe, "-m", model, "--host", HOST, "--port", str(PORT), "-ngl", "99"],
+    proc = subprocess.Popen([exe, "-m", model, "--host", HOST, "--port", str(PORT), "-ngl", "99", "-c", "8192"],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         deadline = time.time() + startup_timeout

@@ -98,3 +98,15 @@ def test_server_registers_tools():
     assert names == {"mine_repo_capabilities", "distill_to_rag2", "get_clean_blueprint", "transplant_clean_module",
                      "list_registered_repos", "batch_mine_and_stage", "enrich_approved_patterns",
                      "sync_repo_catalog"}
+
+
+def test_prompt_includes_body_and_notes_but_body_is_never_persisted(repo):
+    cap = next(c for c in ast_miner.mine_repo(repo) if c.name == "clamp")
+    prompt = qd.build_prompt(cap, ["old crash note"])
+    assert "return max(x, lo)" in prompt and "old crash note" in prompt and "\n" in prompt
+    assert "body" not in cap.model_dump()
+
+
+def test_gbnf_lets_inputs_be_empty_but_not_outputs():
+    g = qd.pattern_gbnf(["a.py"])
+    assert 'arr0 ::= "[" ws (str' in g and 'inputs\\":" ws arr0' in g and 'outputs\\":" ws arr ' in g
