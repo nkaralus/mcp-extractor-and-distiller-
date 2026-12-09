@@ -63,9 +63,9 @@ def test_shipped_registry_loads_with_all_modes():
     r = load_registry()
     modes = {e.mode for e in r.repos}
     assert modes == {"mine_and_distill", "infrastructure_reference", "failure_traps_only", "docs_reference"}
-    assert len(r.repos) == 27
+    assert len(r.repos) == 28
     from collections import Counter
-    assert Counter(e.role for e in r.repos) == {"active_infrastructure": 9, "mine_and_distill": 14,
+    assert Counter(e.role for e in r.repos) == {"active_infrastructure": 10, "mine_and_distill": 14,
                                                  "failure_traps_only": 2, "roadmap_and_docs": 2}
     assert all(e.remote.startswith("https://github.com/nkaralus/") and e.summary and e.when_to_use and e.do_not_use
                for e in r.repos)
@@ -132,7 +132,7 @@ def test_distill_to_rag2_goes_through_bus_into_staging(fake, base):
 def test_list_registered_repos_reports_disk(base):
     from mcp_extractor_distiller import server
     rows = {r["name"]: r["on_disk"] for r in json.loads(server.list_registered_repos())}
-    assert rows["bedrock-forge-mcp"] is False and len(rows) == 27  # base is a tmp dir, nothing registered exists
+    assert rows["bedrock-forge-mcp"] is False and len(rows) == 28  # base is a tmp dir, nothing registered exists
 
 
 def test_resolve_approved_id_forms_and_ambiguity():
@@ -162,7 +162,7 @@ def test_catalog_cards_carry_role_path_and_rules(base):
     rows = []
     res = catalog.sync(r, rows.append)
     ids = {c["id"] for c in rows}
-    assert res["written"] == 28 and "repo_catalog:all" in ids and "repo_catalog:bedrock-airship" in ids
+    assert res["written"] == 29 and "repo_catalog:all" in ids and "repo_catalog:bedrock-airship" in ids
     c = next(c for c in rows if c["id"] == "repo_catalog:cascade-godot")
     assert c["payload"]["state"] == "remote_only" and c["payload"]["local_path"] is None
     assert c["domain"] == "repo_catalog" and c["do_not_use"]

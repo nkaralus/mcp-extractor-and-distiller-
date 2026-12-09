@@ -45,6 +45,18 @@
       "notes": ""
     },
     {
+      "name": "bedrock-forge-2",
+      "role": "active_infrastructure",
+      "language": "Python",
+      "summary": "Clean, deterministic MCP workbench for Minecraft Bedrock authoring: 8 gated tools (validate, render, visual gate, export, package) on 10.2.2.0/24 with Mule validation, PathGuard fences and a prerequisite ledger.",
+      "when_to_use": "Building or packaging Bedrock models and add-ons; this is the replacement for bedrock-forge-mcp.",
+      "do_not_use": "Do not copy legacy code into it; add capabilities only from approved RAG 2 patterns. Do not bypass render/visual gates.",
+      "local_dir": "bedrock-forge-2",
+      "remote": "https://github.com/nkaralus/bedrock-forge-2.git",
+      "aliases": [],
+      "notes": "Remote URL is planned: the GitHub repo has not been created or pushed yet."
+    },
+    {
       "name": "cascade-godot",
       "role": "active_infrastructure",
       "language": "Python",
