@@ -30,10 +30,10 @@ def pattern_gbnf(allowed_paths: List[str]) -> str:
     """GBNF forcing a one-line JSON whose source_files can only be paths we mined (enum of exact strings)."""
     def lit(s: str) -> str:
         return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    paths = " | ".join(lit('\\"' + p + '\\"') for p in allowed_paths) or lit('\\"\\"')
+    paths = " | ".join(lit('"' + p + '"') for p in allowed_paths) or lit('""')
     return (
         'root ::= "{" ws "\\"summary\\":" ws str "," ws "\\"source_file\\":" ws path "," ws '
-        '"\\"invariants\\":" ws arr "," ws "\\"failure_traps\\":" ws arr "," ws "\\"verification_tests\\":" ws arr ws "}"\n'
+        '"\\"invariants\\":" ws arr "," ws "\\"inputs\\":" ws arr "," ws "\\"outputs\\":" ws arr "," ws "\\"failure_traps\\":" ws arr "," ws "\\"verification_tests\\":" ws arr ws "}"\n'
         f"path ::= {paths}\n"
         'arr ::= "[" ws str ("," ws str)* ws "]"\n'
         'str ::= "\\"" [^"\\\\\\n]{1,240} "\\""\n'
@@ -42,7 +42,7 @@ def pattern_gbnf(allowed_paths: List[str]) -> str:
 
 
 def build_prompt(cap: Capability) -> str:
-    return ("Distill this function into a clean-room spec. Output one-line JSON only. Do not quote source.\n"
+    return ("Distill this function into a clean-room spec. Output one-line JSON only with keys summary, source_file, invariants, inputs, outputs, failure_traps, verification_tests. Describe behavior in your own words; do not quote source; do not invent facts beyond the data below.\n"
             f"signature: {cap.signature}\ndoc: {cap.doc}\nguards: {cap.asserts}\nlessons: {cap.lessons}\n"
             f"file: {cap.path}\n")
 
@@ -72,7 +72,7 @@ def distill(cap: Capability, repo_root: Path, complete: Optional[Completer] = No
             pat = DistilledPattern(
                 id=_slug(cap.repo + "-" + cap.name), title=cap.name, summary=d["summary"], source_repo=cap.repo,
                 source_files=[d["source_file"]], signature=cap.signature, invariants=d["invariants"],
-                failure_traps=d["failure_traps"], verification_tests=d["verification_tests"], distiller="qwen")
+                inputs=d.get("inputs", []), outputs=d.get("outputs", []), failure_traps=d["failure_traps"], verification_tests=d["verification_tests"], distiller="qwen")
         except (ValueError, KeyError) as e:
             raise DistillError(f"model output rejected: {e}") from e
     for f in pat.source_files:

@@ -84,3 +84,44 @@ def batch_stage(reg: Registry, names: Optional[List[str]], use_qwen: bool, max_p
             except Exception as ex:  # one bad repo must not stop the batch
                 report.append({"repo": e.name, "mode": e.mode, "status": "error", "error": str(ex)[:300]})
     return {"results": report}
+
+
+def resolve_approved_id(ref: str, rows: List[Dict[str, Any]]) -> str:
+    """Accept a full row id, an id without the 'distilled_patterns:' prefix, or the symbol title; fail on ambiguity."""
+    slug = qd._slug(ref)
+    hits = [r["id"] for r in rows if ref in (r["id"], r["id"].split(":", 1)[-1], r.get("title"))]
+    if not hits:  # bare symbol or slug: match the id's tail after the repo prefix
+        hits = [r["id"] for r in rows if r["id"].split(":", 1)[-1].endswith("-" + slug)]
+    if len(hits) != 1:
+        raise KeyError(f"{ref!r} matches {len(hits)} approved patterns")
+    return hits[0]
+
+
+def enrich_one(bus: Bus, reg: Registry, row_id: str, complete: qd.Completer,
+               write: Callable[..., Any] = rc.rag2_write) -> Dict[str, Any]:
+    """Re-distill an APPROVED pattern in place. Keeps id, status approved and transplantable; replaces content."""
+    old = rc.rag2_get_approved(row_id)
+    root = reg.resolve(old.source_repo)
+    if root is None or not old.source_files:
+        raise qd.DistillError(f"source repo {old.source_repo!r} not on disk")
+    cap = next((c for c in ast_miner.mine_repo(root) if c.path == old.source_files[0] and c.name == old.title), None)
+    if cap is None:
+        raise qd.DistillError(f"{old.title} no longer found in {old.source_files[0]}")
+    frame = bus.frame("enrich_pattern", "%QwenDistiller")
+
+    def handler() -> DistilledPattern:
+        new = qd.distill(cap, root, complete)
+        return new.model_copy(update={"id": old.id, "status": "approved", "transplantable": old.transplantable,
+                                      "registry_mode": old.registry_mode})
+
+    def verify(p: DistilledPattern) -> None:
+        if p.distiller != "qwen" or not (p.inputs and p.outputs):
+            raise ValueError("enrichment must be qwen-made with inputs and outputs")
+
+    def commit(p: DistilledPattern) -> str:
+        write(p, rc.APPROVED, entry_id=row_id)
+        return p.id
+
+    bus.run(frame, paths=(old.source_files[0],), fs_op="read", fs_root=root, handler=handler, verify=verify,
+            commit=commit)
+    return {"id": row_id, "title": old.title, "enriched": True}

@@ -181,6 +181,29 @@ def batch_mine_and_stage(
     return json.dumps(res)
 
 
+@mcp.tool()
+def enrich_approved_patterns(
+    pattern_ids: List[str] = Field(description="Approved patterns to enrich: full ids, ids without the "
+                                   "'distilled_patterns:' prefix, or symbol names like 'ForgeBus'."),
+) -> str:
+    """Re-distill APPROVED patterns with ephemeral Qwen (:8082) so summary, inputs, outputs and traps are rich.
+
+    WHEN TO USE: after approval, to replace heuristic placeholders. Updates the card in place and keeps it approved.
+    DO NOT USE: on review_staging items (approve them first) or without MED_LLAMA_SERVER / MED_QWEN_MODEL set.
+    Qwen is always shut down afterwards. Per-pattern failures are reported, not fatal.
+    """
+    reg = load_registry()
+    rows = rc.rag2_list(rc.APPROVED)
+    out = []
+    with qd.qwen_server() as complete:
+        for ref in pattern_ids:
+            try:
+                out.append(staging.enrich_one(_bus, reg, staging.resolve_approved_id(ref, rows), complete))
+            except Exception as ex:
+                out.append({"ref": ref, "enriched": False, "error": str(ex)[:300]})
+    return json.dumps({"results": out})
+
+
 def main() -> None:
     mcp.run()
 

@@ -68,6 +68,7 @@ def test_distill_heuristic_and_fake_qwen(repo):
 def test_gbnf_restricts_paths():
     g = qd.pattern_gbnf(["a/b.py"])
     assert "a/b.py" in g and g.startswith("root ::=")
+    assert 'path ::= "\\"a/b.py\\""' in g  # emits a JSON-quoted string, not backslash-quote
 
 
 def test_transplant_renders_clean_and_blocks_copy(repo):
@@ -95,4 +96,4 @@ def test_server_registers_tools():
     from mcp_extractor_distiller.server import mcp
     names = {t.name for t in asyncio.run(mcp.list_tools())}
     assert names == {"mine_repo_capabilities", "distill_to_rag2", "get_clean_blueprint", "transplant_clean_module",
-                     "list_registered_repos", "batch_mine_and_stage"}
+                     "list_registered_repos", "batch_mine_and_stage", "enrich_approved_patterns"}

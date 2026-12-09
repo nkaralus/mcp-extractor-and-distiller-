@@ -128,3 +128,15 @@ def test_list_registered_repos_reports_disk(base):
     from mcp_extractor_distiller import server
     rows = {r["name"]: r["on_disk"] for r in json.loads(server.list_registered_repos())}
     assert rows["bedrock-forge-mcp"] is False and len(rows) == 15  # base is a tmp dir, nothing registered exists
+
+
+def test_resolve_approved_id_forms_and_ambiguity():
+    rows = [{"id": "distilled_patterns:repo-a-apply-shapes", "title": "apply_shapes"},
+            {"id": "distilled_patterns:repo-b-apply-shapes", "title": "apply_shapes"},
+            {"id": "distilled_patterns:repo-a-forge-bus", "title": "ForgeBus"}]
+    assert staging.resolve_approved_id("ForgeBus", rows).endswith("forge-bus")
+    assert staging.resolve_approved_id("forge-bus", rows).endswith("forge-bus")
+    with pytest.raises(KeyError):
+        staging.resolve_approved_id("apply_shapes", rows)  # ambiguous: fail closed
+    with pytest.raises(KeyError):
+        staging.resolve_approved_id("nope", rows)

@@ -47,8 +47,8 @@ def rag1_notes(repo: str, base: str = RAG1, limit: int = 8) -> List[str]:
     return [o for o in out if o][:limit]
 
 
-def rag2_write(p: DistilledPattern, domain: str = STAGING, base: str = RAG2) -> Dict[str, Any]:
-    entry = {"id": p.id, "domain": domain, "title": p.title,
+def rag2_write(p: DistilledPattern, domain: str = STAGING, base: str = RAG2, entry_id: str = "") -> Dict[str, Any]:
+    entry = {"id": entry_id or p.id, "domain": domain, "title": p.title,
              "when_to_use": p.summary, "do_not_use": "; ".join(p.failure_traps)[:500],
              "payload": p.model_dump()}
     return _req(f"{base}/api/rag2/write", entry)
@@ -75,3 +75,7 @@ def rag2_get_approved(pattern_id: str, base: str = RAG2) -> DistilledPattern:
     if r.get("domain") != APPROVED or p.status != "approved":
         raise NotApproved(f"{pattern_id!r} is in {r.get('domain')!r} with status {p.status!r}; approve it first")
     return p
+
+
+def rag2_list(domain: str, base: str = RAG2, limit: int = 200) -> List[Dict[str, Any]]:
+    return _req(f"{base}/api/rag2/search", {"query": "", "domain": domain, "limit": limit}).get("results", [])
