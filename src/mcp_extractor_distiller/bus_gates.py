@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional, Sequence
 
 from mule import MuleValidator
-from subnetbus import Action, Registry, check_all
+from subnetbus import Action, PathGuard, PathError, Registry, check_all
 
 SUBNET = "10.2.2.0/24"
 NODES = ("%LegacySource", "%QwenDistiller", "%RagTopology", "%CleanTarget")
@@ -64,14 +64,22 @@ class Bus:
             raise BusRejected("MULE", "; ".join(errs))
         return Frame(raw, parsed)
 
-    def run(self, frame: Frame, *, paths: Sequence[str] = (), fs_op: Optional[str] = None,
+    def run(self, frame: Frame, *, paths: Sequence[str] = (), fs_op: Optional[str] = None, fs_root=None,
             handler: Callable[[], Any], verify: Callable[[Any], None],
             commit: Callable[[Any], Any], rollback: Callable[[], None] = lambda: None) -> Any:
         """Validate -> gates -> handler -> verify -> commit. Any failure rolls back and raises BusRejected."""
         ok, _, errs = self.validator.validate_raw(frame.raw)
         if not ok:
             raise BusRejected("MULE", "; ".join(errs))
-        verdict = check_all(self.registry, frame.block, Action(paths=tuple(paths), fs_op=fs_op))
+        guard = None
+        if paths:
+            if fs_root is None:
+                raise BusRejected("GI_3", "paths need an fs_root")
+            try:
+                guard = PathGuard(fs_root)
+            except PathError as e:
+                raise BusRejected("GI_3", f"{e.code} {e.detail}") from e
+        verdict = check_all(self.registry, frame.block, Action(paths=tuple(paths), fs_op=fs_op), fs_guard=guard)
         if not verdict.ok:
             bad = verdict.failed
             raise BusRejected(bad.gate, f"{bad.code} {bad.detail}")

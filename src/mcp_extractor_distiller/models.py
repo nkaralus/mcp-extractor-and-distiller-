@@ -32,3 +32,6 @@ class DistilledPattern(BaseModel):
     failure_traps: List[str] = Field(default_factory=list)
     verification_tests: List[str] = Field(min_length=1, description="Plain-language test cases.")
     distiller: Literal["qwen", "heuristic"] = "heuristic"
+    status: Literal["under_review", "approved"] = "under_review"
+    transplantable: bool = Field(default=True, description="False for trap and reference cards: never transplant.")
+    registry_mode: str = ""

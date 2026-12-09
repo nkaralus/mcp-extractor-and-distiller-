@@ -48,14 +48,14 @@ def build_prompt(cap: Capability) -> str:
 
 
 def _slug(name: str) -> str:
-    s = re.sub(r"[^a-z0-9]+", "-", re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower()).strip("-")
-    return ("p-" + s)[:63] if len(s) < 3 or not s[0].isalpha() else s[:63]
+    s = re.sub(r"[^a-z0-9]+", "-", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "-", name).lower()).strip("-")
+    return ("p-" + s)[:63].rstrip("-") if len(s) < 3 or not s[0].isalpha() else s[:63].rstrip("-")
 
 
 def heuristic_pattern(cap: Capability) -> DistilledPattern:
     inv = [f"Guard preserved: {g}" for g in cap.asserts] or ["Behavior is deterministic for identical inputs."]
     return DistilledPattern(
-        id=_slug(cap.name), title=cap.name, summary=cap.doc.split("\n")[0] or f"Clean-room rewrite of {cap.name}.",
+        id=_slug(cap.repo + "-" + cap.name), title=cap.name, summary=cap.doc.split("\n")[0] or f"Clean-room rewrite of {cap.name}.",
         source_repo=cap.repo, source_files=[cap.path], signature=cap.signature, invariants=inv,
         failure_traps=list(cap.lessons), verification_tests=[f"{cap.name} satisfies each invariant above."],
         distiller="heuristic")
@@ -70,7 +70,7 @@ def distill(cap: Capability, repo_root: Path, complete: Optional[Completer] = No
         try:
             d = json.loads(raw)
             pat = DistilledPattern(
-                id=_slug(cap.name), title=cap.name, summary=d["summary"], source_repo=cap.repo,
+                id=_slug(cap.repo + "-" + cap.name), title=cap.name, summary=d["summary"], source_repo=cap.repo,
                 source_files=[d["source_file"]], signature=cap.signature, invariants=d["invariants"],
                 failure_traps=d["failure_traps"], verification_tests=d["verification_tests"], distiller="qwen")
         except (ValueError, KeyError) as e:

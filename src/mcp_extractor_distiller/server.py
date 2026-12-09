@@ -8,7 +8,8 @@ from typing import List, Optional
 from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
-from . import ast_miner, clean_transplant as ct, qwen_distiller as qd, rag_clients as rc
+from . import ast_miner, clean_transplant as ct, qwen_distiller as qd, rag_clients as rc, staging
+from .registry import load_registry
 from .bus_gates import Bus, BusRejected
 from .models import Capability
 
@@ -53,10 +54,11 @@ def distill_to_rag2(
     use_qwen: bool = Field(default=False, description="True starts ephemeral Qwen on :8082 (needs MED_LLAMA_SERVER and "
                                                       "MED_QWEN_MODEL); False uses the deterministic heuristic."),
 ) -> str:
-    """Distill one mined capability into a DistilledPattern and write it to RAG 2 (domain distilled_patterns).
+    """Distill one mined capability and write it to RAG 2 `review_staging` with status under_review.
 
-    WHEN TO USE: after mine_repo_capabilities, once per capability worth keeping.
-    DO NOT USE: to read patterns back (use get_clean_blueprint), or on a symbol you have not mined.
+    WHEN TO USE: after mine_repo_capabilities, for one hand-picked capability.
+    DO NOT USE: to read patterns back (use get_clean_blueprint), to bulk-process repos (use batch_mine_and_stage),
+    or on a symbol you have not mined. Nothing is promoted: a human approves it into distilled_patterns.
     File path and AST signature are verified before anything is written; RAG 1 is never written.
     """
     root = _repo(repo_root)
@@ -71,9 +73,9 @@ def distill_to_rag2(
                 return qd.distill(cap, root, complete)
         return qd.distill(cap, root, None)
 
-    pat = _bus.run(frame, paths=(path,), fs_op="read", handler=handler, verify=lambda p: None,
+    pat = _bus.run(frame, paths=(path,), fs_op="read", fs_root=root, handler=handler, verify=lambda p: None,
                    commit=lambda p: p)
-    res = rc.rag2_write(pat)
+    res = rc.rag2_write(pat, rc.STAGING)
     return json.dumps({"written": res, "pattern": pat.model_dump()})
 
 
@@ -81,13 +83,15 @@ def distill_to_rag2(
 def get_clean_blueprint(
     pattern_id: str = Field(description="Kebab-case id returned by distill_to_rag2, e.g. 'slice-and-clearance-audit'."),
 ) -> str:
-    """Fetch one DistilledPattern (invariants, failure traps, verification tests) from RAG 2.
+    """Fetch one APPROVED DistilledPattern (invariants, failure traps, verification tests) from RAG 2.
 
     WHEN TO USE: before writing or transplanting a module, to learn the invariants it must satisfy.
-    DO NOT USE: to search legacy repos (use mine_repo_capabilities) or to create patterns (distill_to_rag2).
+    DO NOT USE: to search legacy repos (use mine_repo_capabilities), to create patterns (distill_to_rag2), or to
+    read items under review. Fails closed with NotApproved unless the entry is in distilled_patterns with
+    status approved.
     """
     frame = _bus.frame("get_blueprint", "%RagTopology")
-    pat = _bus.run(frame, fs_op="read", handler=lambda: rc.rag2_get(pattern_id), verify=lambda p: None,
+    pat = _bus.run(frame, fs_op="read", handler=lambda: rc.rag2_get_approved(pattern_id), verify=lambda p: None,
                    commit=lambda p: p)
     return pat.model_dump_json()
 
@@ -101,13 +105,16 @@ def transplant_clean_module(
     legacy_repo_root: str = Field(default="", description="Optional absolute path of the legacy repo; enables the "
                                   "verbatim-copy guard against the pattern's source files."),
 ) -> str:
-    """Write a clean-room module stub plus test stubs from a RAG 2 pattern into a new project.
+    """Write a clean-room module stub plus test stubs from an APPROVED RAG 2 pattern into a new project.
 
-    WHEN TO USE: to start a clean rewrite whose contract comes from a distilled pattern.
+    WHEN TO USE: to start a clean rewrite whose contract comes from an approved, transplantable pattern.
+    DO NOT USE: on review_staging items, trap cards or infrastructure reference cards (all fail closed).
     DO NOT USE: to copy legacy code (it refuses verbatim legacy lines, drive letters and shim markers), or to
     edit existing files (use overwrite only for a module this tool created).
     """
-    pat = rc.rag2_get(pattern_id)
+    pat = rc.rag2_get_approved(pattern_id)
+    if not pat.transplantable:
+        raise rc.NotApproved(f"{pattern_id!r} is a {pat.registry_mode or 'non-transplantable'} card: transplant blocked")
     out = ct.resolve_target(Path(target_dir), module_name)
     test_out = out.parent / f"test_{module_name}.py"
     legacy = []
@@ -115,6 +122,7 @@ def transplant_clean_module(
         root = _repo(legacy_repo_root)
         legacy = [(root / f).read_text(encoding="utf-8") for f in pat.source_files if (root / f).is_file()]
     frame = _bus.frame("transplant_module", "%CleanTarget")
+    out.parent.mkdir(parents=True, exist_ok=True)
 
     def handler():
         if out.exists() and not overwrite:
@@ -131,7 +139,41 @@ def transplant_clean_module(
         test_out.write_text(r[1], encoding="utf-8", newline="\n")
         return {"module": out.name, "tests": test_out.name}
 
-    res = _bus.run(frame, paths=(f"{module_name}.py",), fs_op="write", handler=handler, verify=verify, commit=commit)
+    res = _bus.run(frame, paths=(f"{module_name}.py",), fs_op="write", fs_root=out.parent, handler=handler, verify=verify, commit=commit)
+    return json.dumps(res)
+
+
+@mcp.tool()
+def list_registered_repos() -> str:
+    """List the curated repos, their extraction mode, and whether each exists on disk.
+
+    WHEN TO USE: before batch_mine_and_stage, to see names, modes (mine_and_distill, infrastructure_reference,
+    failure_traps_only) and which repos are missing.
+    DO NOT USE: to mine code (use mine_repo_capabilities) or to list RAG 2 entries.
+    """
+    reg = load_registry()
+    return json.dumps([{"name": r.name, "mode": r.mode, "notes": r.notes, "on_disk": reg.resolve(r.name) is not None}
+                       for r in reg.repos])
+
+
+@mcp.tool()
+def batch_mine_and_stage(
+    repo_names: Optional[List[str]] = Field(default=None, description="Registered repo names; null means every "
+                                            "registered repo. See list_registered_repos."),
+    use_qwen: bool = Field(default=False, description="True runs ephemeral Qwen on :8082 for the whole batch "
+                           "(needs MED_LLAMA_SERVER and MED_QWEN_MODEL); False uses the deterministic heuristic."),
+    max_per_repo: int = Field(default=25, ge=1, le=200, description="Highest-signal candidates kept per repo."),
+) -> str:
+    """Mine registered repos plus RAG 1 failure notes and stage every candidate in RAG 2 `review_staging`.
+
+    WHEN TO USE: bulk extraction. Candidates are written with status under_review; a human approves them.
+    DO NOT USE: to promote or transplant (approval happens in RAG 2), or on unregistered paths (use
+    mine_repo_capabilities). Failure-traps-only and infrastructure repos yield non-transplantable cards.
+    Missing repos are reported, not fatal.
+    """
+    reg = load_registry()
+    res = staging.batch_stage(reg, repo_names, use_qwen, max_per_repo, _bus, rc.rag1_notes,
+                              lambda p: rc.rag2_write(p, rc.STAGING))
     return json.dumps(res)
 
 

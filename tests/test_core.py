@@ -90,8 +90,9 @@ def test_qwen_server_refuses_without_env(monkeypatch):
             pass
 
 
-def test_server_registers_four_tools():
+def test_server_registers_tools():
     import asyncio
     from mcp_extractor_distiller.server import mcp
     names = {t.name for t in asyncio.run(mcp.list_tools())}
-    assert names == {"mine_repo_capabilities", "distill_to_rag2", "get_clean_blueprint", "transplant_clean_module"}
+    assert names == {"mine_repo_capabilities", "distill_to_rag2", "get_clean_blueprint", "transplant_clean_module",
+                     "list_registered_repos", "batch_mine_and_stage"}
