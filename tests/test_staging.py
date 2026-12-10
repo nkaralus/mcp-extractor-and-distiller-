@@ -180,3 +180,10 @@ def test_file_and_name_filters_scope_the_batch(fake, base):
     fake.rows.clear()
     scoped()
     assert len(fake.rows) == 4  # unscoped: alpha, beta, gamma + the RAG 1 notes card
+
+
+def test_public_only_drops_private_helpers(fake, base):
+    (base / "proj" / "priv.py").write_text("def pub(a):\n    assert a\n    return a\n\n\ndef _hidden(a):\n    assert a\n    return a\n")
+    staging.batch_stage(reg(), ["proj"], False, 25, Bus(), lambda r: [], lambda p: rc.rag2_write(p, rc.STAGING),
+                        ["priv.py"], "", True)
+    assert [r["payload"]["title"] for r in fake.rows.values()] == ["pub"]

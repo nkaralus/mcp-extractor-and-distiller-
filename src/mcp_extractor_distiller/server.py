@@ -172,6 +172,8 @@ def batch_mine_and_stage(
                                              "paths (e.g. ['scene_tree', 'contact_graph']); only matching files are "
                                              "mined. Null mines everything. Scoped runs skip the repo-wide RAG 1 notes card."),
     name_filter: str = Field(default="", description="Case-insensitive substring; keep only symbols whose name matches."),
+    public_only: bool = Field(default=False, description="True drops `_`-prefixed private helpers so only public "
+                              "contracts are staged."),
 ) -> str:
     """Mine registered repos plus RAG 1 failure notes and stage every candidate in RAG 2 `review_staging`.
 
@@ -182,7 +184,7 @@ def batch_mine_and_stage(
     """
     reg = load_registry()
     res = staging.batch_stage(reg, repo_names, use_qwen, max_per_repo, _bus, rc.rag1_notes,
-                              lambda p: rc.rag2_write(p, rc.STAGING), file_filter, name_filter)
+                              lambda p: rc.rag2_write(p, rc.STAGING), file_filter, name_filter, public_only)
     return json.dumps(res)
 
 
