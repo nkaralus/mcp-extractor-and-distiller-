@@ -56,10 +56,13 @@ def rag2_write(p: DistilledPattern, domain: str = STAGING, base: str = RAG2, ent
 
 def rag2_lookup(pattern_id: str, base: str = RAG2) -> Dict[str, Any]:
     """Raw entry (domain + payload) by id across all domains."""
-    res = _req(f"{base}/api/rag2/search", {"query": pattern_id, "domain": "", "limit": 25})
-    for r in res.get("results", res.get("docs", [])):
-        if r.get("id") == pattern_id:
-            return r
+    # A bare id (no 'domain:' prefix) resolves to the approved domain only; review_staging ids need their prefix.
+    wanted = [pattern_id] + ([f"{APPROVED}:{pattern_id}"] if ":" not in pattern_id else [])
+    for want in wanted:
+        res = _req(f"{base}/api/rag2/search", {"query": want, "domain": "", "limit": 25})
+        for r in res.get("results", res.get("docs", [])):
+            if r.get("id") == want:
+                return r
     raise KeyError(f"pattern {pattern_id!r} not in RAG 2")
 
 

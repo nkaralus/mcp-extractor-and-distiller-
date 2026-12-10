@@ -187,3 +187,21 @@ def test_public_only_drops_private_helpers(fake, base):
     staging.batch_stage(reg(), ["proj"], False, 25, Bus(), lambda r: [], lambda p: rc.rag2_write(p, rc.STAGING),
                         ["priv.py"], "", True)
     assert [r["payload"]["title"] for r in fake.rows.values()] == ["pub"]
+
+
+def test_bare_id_resolves_to_prefixed_approved_entry_but_never_staging(fake, base):
+    stage(fake, ["proj"])
+    for pid in ("proj-alpha", "proj-beta"):  # real RAG 2 ids carry their domain prefix
+        row = fake.rows.pop(pid)
+        row["id"] = f"review_staging:{pid}"
+        fake.rows[row["id"]] = row
+    row = dict(fake.rows["review_staging:proj-alpha"])
+    row["id"], row["domain"] = "distilled_patterns:proj-alpha", "distilled_patterns"
+    row["payload"] = dict(row["payload"], status="approved")
+    fake.rows[row["id"]] = row
+    assert rc.rag2_get_approved("proj-alpha").status == "approved"            # bare id auto-resolves
+    assert rc.rag2_get_approved("distilled_patterns:proj-alpha").status == "approved"
+    with pytest.raises(KeyError):                                              # a staged id is never reachable bare
+        rc.rag2_get_approved("proj-beta")
+    with pytest.raises(rc.NotApproved):                                        # prefixed staging id: fail closed
+        rc.rag2_get_approved("review_staging:proj-beta")
