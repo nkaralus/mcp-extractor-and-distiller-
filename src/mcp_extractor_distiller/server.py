@@ -168,6 +168,10 @@ def batch_mine_and_stage(
     use_qwen: bool = Field(default=False, description="True runs ephemeral Qwen on :8082 for the whole batch "
                            "(needs MED_LLAMA_SERVER and MED_QWEN_MODEL); False uses the deterministic heuristic."),
     max_per_repo: int = Field(default=25, ge=1, le=200, description="Highest-signal candidates kept per repo."),
+    file_filter: Optional[List[str]] = Field(default=None, description="Case-insensitive substrings of repo-relative "
+                                             "paths (e.g. ['scene_tree', 'contact_graph']); only matching files are "
+                                             "mined. Null mines everything. Scoped runs skip the repo-wide RAG 1 notes card."),
+    name_filter: str = Field(default="", description="Case-insensitive substring; keep only symbols whose name matches."),
 ) -> str:
     """Mine registered repos plus RAG 1 failure notes and stage every candidate in RAG 2 `review_staging`.
 
@@ -178,7 +182,7 @@ def batch_mine_and_stage(
     """
     reg = load_registry()
     res = staging.batch_stage(reg, repo_names, use_qwen, max_per_repo, _bus, rc.rag1_notes,
-                              lambda p: rc.rag2_write(p, rc.STAGING))
+                              lambda p: rc.rag2_write(p, rc.STAGING), file_filter, name_filter)
     return json.dumps(res)
 
 

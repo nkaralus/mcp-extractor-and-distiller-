@@ -166,3 +166,17 @@ def test_catalog_cards_carry_role_path_and_rules(base):
     c = next(c for c in rows if c["id"] == "repo_catalog:cascade-godot")
     assert c["payload"]["state"] == "remote_only" and c["payload"]["local_path"] is None
     assert c["domain"] == "repo_catalog" and c["do_not_use"]
+
+
+def test_file_and_name_filters_scope_the_batch(fake, base):
+    (base / "proj" / "scene_tree.py").write_text("def gamma(z):\n    assert z\n    return z\n")
+    scoped = lambda **kw: staging.batch_stage(reg(), ["proj"], False, 25, Bus(), lambda r: ["trap"],
+                                              lambda p: rc.rag2_write(p, rc.STAGING), **kw)
+    scoped(file_filter=["SCENE_TREE"])
+    assert [r["payload"]["title"] for r in fake.rows.values()] == ["gamma"]  # case-insensitive, no RAG 1 notes card
+    fake.rows.clear()
+    scoped(name_filter="ALPHA")
+    assert [r["payload"]["title"] for r in fake.rows.values()] == ["alpha"]
+    fake.rows.clear()
+    scoped()
+    assert len(fake.rows) == 4  # unscoped: alpha, beta, gamma + the RAG 1 notes card

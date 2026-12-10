@@ -15,7 +15,9 @@ def _rank(c: Capability) -> int:
     return len(c.lessons) * 2 + len(c.asserts)
 
 
-def select(caps: List[Capability], mode: str, max_per_repo: int) -> List[Capability]:
+def select(caps: List[Capability], mode: str, max_per_repo: int, name_filter: str = "") -> List[Capability]:
+    if name_filter:
+        caps = [c for c in caps if name_filter.lower() in c.name.lower()]
     if mode == "failure_traps_only":
         caps = [c for c in caps if c.lessons]
     return sorted(caps, key=_rank, reverse=True)[:max_per_repo]
@@ -31,7 +33,8 @@ def lessons_card(entry: RepoEntry, notes: List[str]) -> DistilledPattern:
 
 
 def stage_repo(bus: Bus, entry: RepoEntry, root, complete: Optional[qd.Completer], max_per_repo: int,
-               notes_fn: Callable[[str], List[str]], write: Callable[[DistilledPattern], Any]) -> Dict[str, Any]:
+               notes_fn: Callable[[str], List[str]], write: Callable[[DistilledPattern], Any],
+               file_filter: Optional[List[str]] = None, name_filter: str = "") -> Dict[str, Any]:
     if entry.mode == "docs_reference":
         return {"repo": entry.name, "mode": entry.mode, "status": "docs_only_skipped"}
     frame = bus.frame("stage_repo", "%LegacySource")
@@ -40,7 +43,7 @@ def stage_repo(bus: Bus, entry: RepoEntry, root, complete: Optional[qd.Completer
         out: List[DistilledPattern] = []
         seen: Dict[str, int] = {}
         skipped = 0
-        for cap in select(ast_miner.mine_repo(root), entry.mode, max_per_repo):
+        for cap in select(ast_miner.mine_repo(root, file_filter=file_filter), entry.mode, max_per_repo, name_filter):
             try:
                 pat = qd.distill(cap, root, complete)
             except qd.DistillError:
@@ -52,7 +55,7 @@ def stage_repo(bus: Bus, entry: RepoEntry, root, complete: Optional[qd.Completer
             out.append(pat.model_copy(update={
                 "status": "under_review", "registry_mode": entry.mode,
                 "transplantable": entry.mode == "mine_and_distill"}))
-        notes = notes_fn(entry.name)
+        notes = [] if (file_filter or name_filter) else notes_fn(entry.name)  # repo-wide notes are off-target when scoped
         if notes:
             out.append(lessons_card(entry, notes))
         handler.skipped = skipped  # type: ignore[attr-defined]
@@ -73,7 +76,8 @@ def stage_repo(bus: Bus, entry: RepoEntry, root, complete: Optional[qd.Completer
 
 
 def batch_stage(reg: Registry, names: Optional[List[str]], use_qwen: bool, max_per_repo: int, bus: Bus,
-                notes_fn: Callable[[str], List[str]], write: Callable[[DistilledPattern], Any]) -> Dict[str, Any]:
+                notes_fn: Callable[[str], List[str]], write: Callable[[DistilledPattern], Any],
+                file_filter: Optional[List[str]] = None, name_filter: str = "") -> Dict[str, Any]:
     entries = [reg.get(n) for n in names] if names else list(reg.repos)
     report: List[Dict[str, Any]] = []
     with (qd.qwen_server() if use_qwen else contextlib.nullcontext(None)) as complete:
@@ -83,7 +87,8 @@ def batch_stage(reg: Registry, names: Optional[List[str]], use_qwen: bool, max_p
                 report.append({"repo": e.name, "mode": e.mode, "status": "missing_on_disk"})
                 continue
             try:
-                report.append(stage_repo(bus, e, root, complete, max_per_repo, notes_fn, write))
+                report.append(stage_repo(bus, e, root, complete, max_per_repo, notes_fn, write,
+                                         file_filter, name_filter))
             except Exception as ex:  # one bad repo must not stop the batch
                 report.append({"repo": e.name, "mode": e.mode, "status": "error", "error": str(ex)[:300]})
     return {"results": report}

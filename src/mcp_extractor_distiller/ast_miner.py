@@ -6,7 +6,7 @@ import io
 import re
 import tokenize
 from pathlib import Path
-from typing import List
+from typing import List, Optional, Sequence
 
 from .models import Capability
 
@@ -82,7 +82,10 @@ def mine_js(src: str, repo: str, rel: str) -> List[Capability]:
             for m in JS_FN.finditer(src)]
 
 
-def mine_repo(root: Path, max_files: int = 400) -> List[Capability]:
+def mine_repo(root: Path, max_files: int = 400, file_filter: Optional[Sequence[str]] = None) -> List[Capability]:
+    """file_filter: case-insensitive substrings; only files whose repo-relative path contains one are scanned
+    (applied before the max_files cap)."""
+    ff = [f.lower() for f in file_filter or [] if f]
     root = Path(root).resolve()
     if not root.is_dir():
         raise FileNotFoundError(f"repo root not found: {root.name}")
@@ -92,6 +95,8 @@ def mine_repo(root: Path, max_files: int = 400) -> List[Capability]:
         if any(part in SKIP_DIRS for part in p.relative_to(root).parts) or not p.is_file():
             continue
         if p.suffix not in {".py", ".js", ".mjs"} or p.stat().st_size > MAX_BYTES:
+            continue
+        if ff and not any(f in p.relative_to(root).as_posix().lower() for f in ff):
             continue
         seen += 1
         if seen > max_files:
